@@ -17,9 +17,6 @@ There will be **five** traffic lights on the race track:
 - One placed at the **starting point**  
 - Four placed at the **traffic-light intersection**
 
-Besides displaying their current color, the semaphores also broadcast their state through  
-**Wi-Fi UDP messages** (details in the V2X section).
-
 Link to the model used:  
 `Traffic light <https://www.amazon.com/TOYANDONA-Multicoloured-Simulation-Crosswalk-Education/dp/B08SM96CHK/ref=sr_1_5?keywords=traffic+light+toy&qid=1665752048&sr=8-5>`_
 

@@ -1,6 +1,6 @@
 # BFMC Documentation
 
-[![Documentation CI and Deploy](https://github.com/ECC-BFMC/Documentation/actions/workflows/docs-deploy.yml/badge.svg?branch=main)](https://github.com/ECC-BFMC/Documentation/actions/workflows/docs-deploy.yml)
+[![Documentation CI and Deploy](https://github.com/ECC-BFMC/Documentation/actions/workflows/docs-deploy.yml/badge.svg?branch=master)](https://github.com/ECC-BFMC/Documentation/actions/workflows/docs-deploy.yml)
 
 Source files for the Bosch Future Mobility Challenge competition documentation.
 
@@ -36,7 +36,7 @@ The generated site is written to `build/html/index.html`.
 
 ## Deployment
 
-Pushes to `main` run the GitHub Actions workflow in
+Pushes to `master` run the GitHub Actions workflow in
 `.github/workflows/docs-deploy.yml`. The workflow validates a clean Sphinx HTML
 build and, only after it succeeds, triggers a Render deployment.
 

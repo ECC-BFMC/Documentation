@@ -20,7 +20,9 @@ Demo
 
 * :doc:`Explaining <demo/explaining>`
   
-  - Overview of the dashboard and how to add/remove fields.
+  - Overview of the dashboard, the settings menu and how to add/remove fields.
+
+To try the Brain and the dashboard on your PC, without the car, see :doc:`Running on a PC <brain/devMode>`.
 
 1. Power Up the System
 ----------------------
@@ -89,11 +91,12 @@ Demo
   (The frontend starts immediately; the backend starts only after the webpage connects.)  
 - Leave the password field empty.  
 - Press **Submit**.  
-- Close the **"Security Setup Required"** popup.  
-  It will reappear until you set a password in  
-  ``src/dashboard/frontend/src/app/app.component.ts`` (line 50).  
-- To change the popup timeout, modify line 194 (value in ms).  
-- To disable the alert entirely, set line 152 to **False**.
+- Close the **"Security Setup Required"** popup.
+  It will reappear (every 15 minutes) until you set a password in
+  ``src/dashboard/frontend/src/app/app.component.ts`` (the ``correctPassword`` field).
+  The field stores the **MD5 hash** of the password, not the password itself. The comment above the field shows
+  how to generate it with Python.
+- To change how often the popup reappears, modify the interval in ``dismissAlert()`` (value in ms, default ``900000``).
 
 6. Explore the Interface
 ------------------------

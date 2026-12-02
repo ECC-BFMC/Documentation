@@ -15,9 +15,9 @@ Key points:
 - This is especially useful during development, as frontend startup can take time.
 
 Documentation for this service is available in the  
-`raspberry-BFMC2025-angular-autostart README`_.
+`angular-autostart README`_.
 
-.. _raspberry-BFMC2025-angular-autostart README: https://github.com/ECC-BFMC/Brain/tree/master/services/angular-autostart
+.. _angular-autostart README: https://github.com/ECC-BFMC/Brain/tree/master/services/angular-autostart
 
 brain-autostart
 ---------------
@@ -26,13 +26,17 @@ Once a connection is detected, it automatically starts the Brain ``main.py`` scr
 
 Key points:
 
-- Primarily useful during demos.  
+- Primarily useful during demos.
+- Runs ``main.py`` with the project's virtual environment (``/home/pi/Documents/Brain/.venv/bin/python``) and
+  restarts it if it crashes. Paths and ports are configured in ``/opt/brain-autostart/config.env``.
+- The LocSys API key (``TRAFFIC_DEVICE_TOKEN``) must be added to that ``config.env`` as well, since the service does
+  not read the project's ``.env`` file.
 - Can be disabled during active development if manual control is preferred.
 
 Documentation is available in the  
-`raspberry-BFMC2025-brain-autostart README`_.
+`brain-autostart README`_.
 
-.. _raspberry-BFMC2025-brain-autostart README: https://github.com/ECC-BFMC/Brain/tree/master/services/brain-autostart
+.. _brain-autostart README: https://github.com/ECC-BFMC/Brain/tree/master/services/brain-autostart
 
 rpi-wifi-fallback
 -----------------
@@ -45,10 +49,17 @@ Behavior:
   or phone to connect to the Raspberry Pi.  
 - After connecting, you may either:
   
-  - remain on the hotspot (no internet), or  
-  - configure the Raspberry Pi to connect to a valid Wi-Fi network.
+  - remain on the hotspot (no internet), or
+  - configure the Raspberry Pi to connect to a valid Wi-Fi network, directly from the dashboard settings menu
+    (**Wi-Fi**) or with the ``add-wifi.sh`` helper.
+- If a client connection drops later, the service falls back to the hotspot again.
+- The hotspot is **BFMCDemoCar** / **supersecurepassword**, with the Raspberry Pi at **192.168.50.1**
+  (configurable in ``config.env``).
+- It uses NetworkManager and installs a narrowly scoped Polkit rule, so the dashboard (running as user ``pi``) can
+  manage Wi-Fi profiles without root. Install it with ``bash install.sh`` from its folder and reboot. Re-run the
+  installer after pulling updates, since the installed files live under ``/opt`` and ``/etc``.
 
 Documentation is available in the  
-`raspberry-BFMC2025-rpi-wifi-fallback README`_.
+`rpi-wifi-fallback README`_.
 
-.. _raspberry-BFMC2025-rpi-wifi-fallback README: https://github.com/ECC-BFMC/Brain/tree/master/services/rpi-wifi-fallback
+.. _rpi-wifi-fallback README: https://github.com/ECC-BFMC/Brain/tree/master/services/rpi-wifi-fallback

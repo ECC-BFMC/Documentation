@@ -1,36 +1,67 @@
 Traffic Communication
 =====================
 
-The API manages communication with the localization system and streams specific data to the live-traffic monitoring system (similar to Waze).
+The API manages communication with the localization system (LocSys) and streams specific data to the live-traffic
+monitoring system (similar to Waze). It is found in ``src/data/TrafficCommunication`` of the Brain project.
 
-The API consists of five main components:
-  - UDP Listener
-    - Listens on port 9000 for messages from the server
-    - Upon receiving a message, it validates it using the server's public key. Once validated, it activates the serverfound callback function, which establishes a TCP connection to the LiveTraffic server.
-  - tcp Client
-    - Maintains a continuous connection to the server or attempts to reconnect if the connection is lost.
-    - Once connected, it signals the location device by passing its id(number on the device) to the server, and the frequency it wisesh to receive positions (must be between 0.1 and 5 seconds). 
-    - Keeps getting the location of the device, then forwards it on the gateway as a message.
-  - Periodic Task
-    - Runs every second if the server is connected
-    - Sends the data present in the shared, with the help of the tcp Client
-  - Shared memory
-    - Acts as a shared resource between the car and the periodic task
-    - Provides methods for inserting data (done by the car) and retrieving data to send to the server (handled by the Periodic Task).
-    
+The car communicates with the server over a single, secured **WebSocket** connection
+(``wss://locsys.boschfuturemobility.com``). The same connection is used both to receive the position of the car and
+to send the car's data to the server.
 
-The position data will be sent to the tcp client (car) as x and y, z and quality of trustness in the position.
+The API consists of the following components:
 
-positions are sent in meters, quality is sent in percentage. The data is sent in the following format:
+- **WebSocket client** (``threads/websocketClient.py``)
 
-``{"x":float, "y":float, "z":float, "quality":int``
+  - Connects to ``wss://locsys.boschfuturemobility.com/devices/socket?device=<id>`` and authenticates with the team's
+    LocSys API key (``Authorization: Bearer <key>``).
+  - Maintains a continuous connection to the server and reconnects automatically if the connection is lost.
+  - Once connected, it subscribes to the location device by passing its id (the number on the device) and the
+    interval at which it wishes to receive positions (between **0.05 and 5 seconds**, default 0.05 seconds).
+  - Synchronizes its clock with the server every 30 seconds, so the timestamps of the sent data are comparable with
+    the server time.
+  - Keeps getting the location of the device, then forwards it on the gateway as a ``Location`` message.
+  - At the same interval, sends the data present in the shared memory to the server.
 
+- **Traffic Communication thread** (``threads/threadTrafficCommunication.py``)
 
-The data which must be sent to the livetraffic server is the following:
+  - Runs the WebSocket client and stops it cleanly when the process is stopped.
 
+- **Shared memory** (``useful/sharedMem.py``)
+
+  - Acts as a shared resource between the car and the WebSocket client.
+  - Provides methods for inserting data (done by the car) and retrieving data to send to the server (handled by the
+    WebSocket client).
+
+The process is started and stopped by ``main.py`` according to the ``traffic_com`` entry of the current mode
+(see :doc:`The State Machine <../brain/stateMachine>`). By default it runs in the ``AUTO`` and ``LEGACY`` modes.
+
+API key
+-------
+
+Each team receives a LocSys API key. The client reads it from the ``TRAFFIC_DEVICE_TOKEN`` environment variable (a
+per-device ``DEVICE_TOKEN_<id>`` variable is also supported). In the Brain project, put it in the ``.env`` file:
+
+.. code-block:: bash
+
+    TRAFFIC_DEVICE_TOKEN="YOUR_API_KEY"
+
+See :doc:`Running on a PC <../brain/devMode>` and :doc:`Fresh start <../demo/freshstart>` for how the file is loaded.
+The server URL can be overridden with the ``TRAFFIC_WS_URL`` environment variable.
+
+Received location
+-----------------
+
+The position data will be sent to the car as x and y, z and quality of trustness in the position, together with the
+id of the device and timing information.
+
+Positions are sent in meters, quality is sent in percentage. The ``Location`` message has the following format:
+
+``{"type": "location", "id": int, "x": float, "y": float, "z": float, "quality": int, ...}``
 
 The shared memory
 -----------------
+
+The data which must be sent to the livetraffic server is inserted in the shared memory of the process:
 
 **Speed of the vehicle, with 1HZ.**
 
@@ -51,9 +82,9 @@ The shared memory
 
 **Rotation of the vehicle, with 1HZ.**
 
-``m = "deviceRotation"``
+``m = "deviceRot"``
 
-``val = [191] # 191 is a rotation example, Where rotation is measured in degrees. 0 deg is considered the starting point and orientation. MEasurement is done clockwise``
+``val = [191] # 191 is a rotation example, Where rotation is measured in degrees. 0 deg is considered the starting point and orientation. Measurement is done clockwise``
 
 ``shared_memory.insert(m, val)``
 
@@ -63,7 +94,7 @@ The shared memory
 
 ``m = "historyData"``
 
-``val = [2, 7.2, 3.8] # 2 is the id of the obstacle, 7.2 is the x of the obstacle, 3.8 iw the y of the obstacle. Where the id's can be found in the following table.``
+``val = [2, 7.2, 3.8] # 2 is the id of the obstacle, 7.2 is the x of the obstacle, 3.8 is the y of the obstacle. Where the id's can be found in the following table.``
 
 ``shared_memory.insert(m, val)``
 
@@ -200,10 +231,19 @@ You can find the figure and the digital representation of the competition track 
   .. _`Competition track figure`: https://github.com/ECC-BFMC/Documentation/blob/master/source/racetrack/Competition_track_graph.png
   .. _`Competition track digital`: https://github.com/ECC-BFMC/Documentation/blob/master/source/racetrack/Competition_track_graph.graphml
 
-
 To run
 ------
-Run the src/data/TrafficCommunication/processTrafficCommunication.py
 
-- For tesing purposes, publickey_server_test.pem should be used (self.filename = "src/data/TrafficCommunication/useful/publickey_server_test.pem" should be the value of line 39), as it connects to the simulated server.
-- For the competition, publickey_server.pem should be used (self.filename = "src/data/TrafficCommunication/useful/publickey_server.pem" should be the value of line 39)  
+The process is started automatically by ``main.py``. The device id is the number displayed on the localization
+device and it is passed to ``processTrafficCommunication`` in ``main.py``; set it to the id of the device you receive.
+
+To test the client on its own, run it directly from ``src/data/TrafficCommunication``:
+
+.. code-block:: bash
+
+    python3 processTrafficCommunication.py --device 3 --interval 0.05
+
+Before running it, replace ``PASTE_YOUR_LOCSYS_API_KEY_HERE`` in the example section of the file with your API key.
+The example inserts simulated position, rotation, speed and obstacle data into the shared memory and prints a small
+dashboard with the sent data and the received location. ``--duration`` limits the run time in seconds (``0`` runs
+until ``Ctrl+C``).

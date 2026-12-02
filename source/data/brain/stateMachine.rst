@@ -17,18 +17,35 @@ Add a new entry to the ``SystemMode`` Enum. Each mode defines which processes ar
         "mode": "new_mode",
         "camera": {
             "process": {
-                "enabled": True, 
+                "enabled": True,
             },
             "thread": {
                 "resolution": "720p",
             }
         },
-        # ... other processes
+        "serial_handler": {
+            "process": {
+                "enabled": True,
+            }
+        },
+        "traffic_com": {
+            "process": {
+                "enabled": False,
+            }
+        }
     }
+
+.. important::
+   Every mode must contain **all** the keys used by the processes (currently ``camera``, ``serial_handler`` and
+   ``traffic_com``). The processes read their entry directly (e.g. ``SystemMode[message].value["traffic_com"]``), so a
+   missing key raises a ``KeyError`` when switching to that mode. If you add a new component that reacts to modes,
+   add its key to every mode.
 
 **Configuration Details:**
 
 *   **process**: The ``enabled`` flag is actually a message sent to the process (e.g. ``processCamera``). The process uses this flag to **pause or resume** its owning threads.
+    The exception is ``traffic_com``: the Traffic Communication process is **started or stopped** by ``main.py``
+    according to this flag (it is enabled by default in the ``AUTO`` and ``LEGACY`` modes).
 *   **thread**: This dictionary is for the threads owned by the process. You can pass custom messages here, such as ``"resolution": "720p"``. 
     
     *Note: The "resolution" key is just an example. Changing this value does not automatically change the camera's actual resolution unless the thread logic is implemented to read this value and apply the change.*
@@ -140,9 +157,9 @@ Threads (e.g. ``threadCamera.py``) can also subscribe to ``StateChange`` to rece
             # Subscribe to StateChange messages
             self.stateChangeSubscriber = messageHandlerSubscriber(self.queuesList, StateChange, "lastOnly", True)
 
-        # This method is automatically called by the ThreadWithStop (parent class) loop
-        def thread_work(self):
-            # ...
+        # This method is automatically called by the ThreadWithStop (parent class) loop,
+        # before every thread_work() call
+        def state_change_handler(self):
             message = self.stateChangeSubscriber.receive()
             if message is not None:
                  # Access the thread configuration

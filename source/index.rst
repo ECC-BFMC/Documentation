@@ -94,7 +94,7 @@ Explore The System
       .. rubric:: V2X
 
       :doc:`Connect to competition services <data/vehicletoeverything>`,
-      including semaphores, traffic communication, and local simulators.
+      including the localization system and traffic communication.
 
    .. container:: topic-card
 

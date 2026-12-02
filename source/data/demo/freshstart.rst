@@ -67,32 +67,54 @@ Typical actions:
 4. Clone the Brain repository and install dependencies
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+Clone the project in ``~/Documents`` (the services expect it in ``/home/pi/Documents/Brain``):
+
 .. code-block:: bash
 
+    cd ~/Documents
     git clone https://github.com/ECC-BFMC/Brain.git
     cd Brain
-    chmod +x setup.sh
-    ./setup.sh
+    sudo bash setup.cmd
     cd src/dashboard/frontend
     npm start
     answer "y" to the popup
     close the frontend (CTRL + C)
-    cd ../..
+    cd ../../..
 
-5. Install required services and reboot
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The setup script installs the system packages and Node.js, fetches the ``src/data`` submodule, creates the Python
+virtual environment in ``.venv`` (with access to the system ``picamera2``), installs the Python requirements and the
+frontend dependencies, makes the service scripts executable and creates the ``.env`` file.
 
-Services are described in detail in :doc:`services <services>`.
+5. Set your LocSys API key
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The Brain reads the key from the ``TRAFFIC_DEVICE_TOKEN`` environment variable. Open the ``.env`` file in the root
+of the project and replace ``YOUR_API_KEY`` with your team's LocSys API key:
 
 .. code-block:: bash
 
-    cd services
-    chmod +x angular-autostart/install.sh angular-autostart/uninstall.sh
-    chmod +x brain-autostart/install.sh brain-autostart/uninstall.sh
-    chmod +x rpi-wifi-fallback/install.sh rpi-wifi-fallback/uninstall.sh rpi-wifi-fallback/add-wifi.sh
+    TRAFFIC_DEVICE_TOKEN="YOUR_API_KEY"
 
-    ./angular-autostart/install.sh
-    ./brain-autostart/install.sh
-    ./rpi-wifi-fallback/install.sh
+``python main.py`` does not read ``.env`` by itself, so load it into the shell before starting the Brain manually:
+
+.. code-block:: bash
+
+    set -a; source .env; set +a
+    source .venv/bin/activate
+    python main.py
+
+When the Brain is started by the ``brain-autostart`` service, add the same ``TRAFFIC_DEVICE_TOKEN="..."`` line to
+``/opt/brain-autostart/config.env`` (after installing the service) and restart it.
+
+6. Install required services and reboot
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Services are described in detail in :doc:`services <services>`. Each installer must be run from its own folder.
+
+.. code-block:: bash
+
+    cd services/angular-autostart && sudo ./install.sh && cd ..
+    cd brain-autostart && sudo ./install.sh && cd ..
+    cd rpi-wifi-fallback && bash install.sh && cd ..
 
     sudo reboot

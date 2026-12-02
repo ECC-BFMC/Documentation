@@ -6,13 +6,14 @@ To add or modify a cluster in the dashboard, check the subfolders under: ``src/d
 Currently `allMessages`_ going through the gateway are forwarded to the front-end. The backend component responsible for forwarding 
 gateway messages to the frontend is: ``src/dashboard/processDashboard.py``. You can adapt it as needed.
 
-The frontend has two main components: Dynamic view and JSON table.
+The frontend has two main components: Dynamic view and JSON table. On top of them, a **console** button opens the live
+Brain logs and a **settings** (gear) button opens the settings menu.
 
 Dynamic View
 ------------
 
-- Messages **explicitly handled** in the dynamic view (image below) are processed in  
-  ``src/dashboard/frontend/src/app/webSocket/web-socket.service.ts`` under the ``handledEvents`` list.
+- Messages **explicitly handled** in the dynamic view (image below) are processed in
+  ``src/dashboard/frontend/src/app/services/web-socket.service.ts`` under the ``handledEvents`` list.
 
 .. image:: ../../images/demo/front-end-explained.png
    :align: center
@@ -51,6 +52,27 @@ Button behavior:
    :width: 80%
 
 |
+
+Console
+-------
+
+The console button opens a live view of the Brain logs. Every process writes its logs
+through ``src/utils/logConfig.py`` (``get_logger("<name>")``) and they are forwarded to the dashboard through the
+**Log** queue, so you can follow what happens on the car without an SSH session.
+
+Settings Menu
+-------------
+
+The gear button opens the settings menu. Opening it switches the car to the **stop** mode. It contains:
+
+- **Calibration** – the calibration procedure described below.
+- **Wi-Fi** – lists, scans, adds and removes the Wi-Fi networks saved on the Raspberry Pi (through NetworkManager).
+  It requires the ``rpi-wifi-fallback`` service to be installed (see :doc:`services <services>`).
+- **Updates** – checks the configured git remote for new Brain commits and pulls them. The source repository, the
+  branch and an optional access token (for private forks) can be configured from here.
+- **Firmware** – checks the firmware repository (by default ``ECC-BFMC/Embedded_Platform``) for a new
+  ``robot_car.bin``, downloads it into ``runtime/firmware`` and flashes it onto the Nucleo. Any ``.bin`` file from
+  the configured repository can be selected.
 
 Calibration Procedure
 ---------------------
@@ -105,7 +127,11 @@ meant adjusting the equations accordingly.
             :width: 77%
             :align: left
 
-- **Saving** – The new CPP files will be downloaded to the machine.
+- **Measurements** – The measured values can be saved under a name and loaded later (they are stored in
+  ``runtime/calibration/measurements``), so a calibration can be continued or repeated without measuring again.
+
+- **Saving** – The new CPP files (generated from the templates in ``runtime/calibration/templates``) will be
+  downloaded to the machine as a zip archive.
 
   .. image:: ../../images/demo/calibration_save.png
     :align: center
